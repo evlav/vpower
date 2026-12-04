@@ -358,6 +358,7 @@ fn main() {
     let mut failed_to_read_power_now : u64 = 0;
     let mut failed_to_read_voltage_now : u64 = 0;
     let mut failed_to_read_voltage_min_design : u64 = 0;
+    let mut counter_connected_slow_but_high_charge : u64 = 0;
 
     let mut ac_status_last_change : Option<&str> = None;
     let mut ac_status_last_change_at_loop : u64 = 0;
@@ -624,7 +625,7 @@ fn main() {
             (Some(charge_now), Some(charge_full)) => Some(charge_now / charge_full * 100.0),
             _ => None,
         };
-	let battery_reached_maxchargelevel : bool = battery_percent > Some(f64::from(bat_maxchargelevel) * 0.90);
+	let battery_reached_maxchargelevel : bool = battery_percent > Some(f64::from(bat_maxchargelevel) * 0.875);
 
 	// In case that some are the default values (happens in the first
 	// cycles), fill in with most recent value.
@@ -723,7 +724,7 @@ fn main() {
         };
 
 	// If AC adapter is Connected as was not initially detected as providing
-	// insufficient energy ("weak charger"), but nevertheless does not
+	// insufficient energy ("slow charger"), but nevertheless does not
 	// provide sufficient energy and the battery_status is actually
 	// Discharging, consider it "slow".  Also the other way around.
 	//
@@ -735,6 +736,27 @@ fn main() {
 	}
 	if ac_status == Some("Connected slow") && battery_status == Some("Charging") {
 	    ac_status = Some("Connected");
+	}
+
+	// There are many cases in which the detection of slow chargers is
+	// failing, for many reasons, that surfaced in recent months when this
+	// was reenabled after years of being disabled.
+	//
+	// So just disable this detection for the UI (still visible in logs)
+	// when charge level is still high.
+	//
+	// Read the commit comment for the full explanation.
+	if ac_status == Some("Connected slow") && battery_percent.unwrap_or(-1.0) > 50.0 {
+	    counter_connected_slow_but_high_charge += 1;
+	    if (counter_connected_slow_but_high_charge % 60) == 1 {
+		println!("Warning: detected as '{}' but battery charge still high, so ignoring for the time being, counter={} (throttled message)",
+			 ac_status.unwrap_or("error"),
+			 counter_connected_slow_but_high_charge);
+	    }
+	    ac_status = Some("Connected");
+	}
+	else if ac_status != Some("Connected slow") {
+	    counter_connected_slow_but_high_charge = 0;
 	}
 
 	// Special actions when battery_status is Full or reached MaxChargeLevel
