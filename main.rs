@@ -624,7 +624,7 @@ fn main() {
             (Some(charge_now), Some(charge_full)) => Some(charge_now / charge_full * 100.0),
             _ => None,
         };
-	let battery_reached_maxchargelevel : bool = battery_percent > Some(f64::from(bat_maxchargelevel) * 0.90);
+	let battery_reached_maxchargelevel : bool = battery_percent > Some(f64::from(bat_maxchargelevel) * 0.875);
 
 	// In case that some are the default values (happens in the first
 	// cycles), fill in with most recent value.
