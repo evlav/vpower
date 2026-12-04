@@ -723,7 +723,7 @@ fn main() {
         };
 
 	// If AC adapter is Connected as was not initially detected as providing
-	// insufficient energy ("weak charger"), but nevertheless does not
+	// insufficient energy ("slow charger"), but nevertheless does not
 	// provide sufficient energy and the battery_status is actually
 	// Discharging, consider it "slow".  Also the other way around.
 	//
